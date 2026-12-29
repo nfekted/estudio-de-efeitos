@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estúdio de Efeitos</title>
+  <link rel="stylesheet" href="fontes/fontes.css">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Estúdio de Efeitos</h1>
+    <span class="topo-sub">efeitos verticais para vídeos curtos</span>
+  </header>
+
+  <main class="app">
+    <!-- Lista de efeitos -->
+    <aside class="coluna efeitos">
+      <h2>Efeitos</h2>
+      <ul id="lista-efeitos"></ul>
+    </aside>
+
+    <!-- Prévia -->
+    <section class="palco">
+      <div class="previa-area" id="previa-area">
+        <canvas id="previa" width="768" height="1344"></canvas>
+      </div>
+      <div class="transporte">
+        <button type="button" id="btn-tocar" class="redondo" title="Reproduzir (espaço)">▶</button>
+        <button type="button" id="btn-reiniciar" class="redondo" title="Reiniciar (R)">⟲</button>
+        <input type="range" id="tempo" min="0" max="1000" step="1" value="0" aria-label="Tempo">
+        <span id="tempo-texto" class="tempo-texto">0,0 / 8,0 s</span>
+      </div>
+      <p class="atalhos">Espaço: reproduzir/pausar · R: reiniciar · S: sortear semente</p>
+    </section>
+
+    <!-- Painel -->
+    <aside class="coluna painel">
+      <section class="bloco">
+        <h3>Semente</h3>
+        <div class="linha">
+          <input type="text" id="semente" spellcheck="false" aria-label="Semente">
+          <button type="button" id="btn-sortear">Sortear</button>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h3 id="titulo-efeito">Efeito</h3>
+        <p id="desc-efeito" class="descricao"></p>
+        <div id="controles-efeito"></div>
+        <button type="button" id="btn-padroes" class="discreto">Restaurar padrões do efeito</button>
+      </section>
+
+      <section class="bloco">
+        <h3>Geral</h3>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="duracao">Duração (s)</label>
+          <input type="number" id="duracao" min="1" max="120" step="0.5" value="8">
+        </div>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="resolucao">Resolução</label>
+          <select id="resolucao"></select>
+          <div id="res-livre" class="linha" hidden>
+            <input type="number" id="res-l" min="64" max="4096" aria-label="Largura"> ×
+            <input type="number" id="res-a" min="64" max="4096" aria-label="Altura">
+          </div>
+        </div>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="fps">Quadros por segundo</label>
+          <select id="fps"><option value="24">24</option><option value="30" selected>30</option><option value="60">60</option></select>
+        </div>
+        <label class="ctl-rotulo ctl-check"><input type="checkbox" id="guia"> Mostrar área segura das redes (só na prévia)</label>
+      </section>
+
+      <section class="bloco">
+        <h3>Tema</h3>
+        <div class="linha">
+          <select id="tema" aria-label="Tema"></select>
+        </div>
+        <details>
+          <summary>Editar cores e fontes</summary>
+          <div id="tema-editor" class="tema-editor"></div>
+        </details>
+        <small id="tema-estado" class="ctl-ajuda"></small>
+        <div class="botoes">
+          <button type="button" id="tema-novo">Salvar como novo</button>
+          <button type="button" id="tema-salvar">Salvar alterações</button>
+          <button type="button" id="tema-excluir">Excluir</button>
+          <button type="button" id="tema-exportar">Exportar JSON</button>
+          <button type="button" id="tema-importar">Importar JSON</button>
+          <input type="file" id="tema-arquivo" accept="application/json,.json" hidden>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h3>Exportar</h3>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="nome-arquivo">Nome do arquivo</label>
+          <input type="text" id="nome-arquivo" spellcheck="false">
+          <small class="ctl-ajuda">Em branco: efeito-semente.</small>
+        </div>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="formato">Formato do vídeo</label>
+          <select id="formato"></select>
+        </div>
+        <div class="ctl">
+          <label class="ctl-rotulo" for="segurar">Segurar o último quadro (s)</label>
+          <input type="number" id="segurar" min="0" max="30" step="0.5" value="0">
+        </div>
+        <label class="ctl-rotulo ctl-check"><input type="checkbox" id="transparente"> Fundo transparente</label>
+        <p id="export-info" class="ctl-ajuda"></p>
+        <div class="botoes exportar">
+          <button type="button" id="btn-png" class="primario">PNG do quadro</button>
+          <button type="button" id="btn-video" class="primario">Gravar vídeo</button>
+          <button type="button" id="btn-zip" class="primario">Sequência de PNGs (.zip)</button>
+        </div>
+        <div class="progresso-caixa">
+          <progress id="progresso" max="1" value="0"></progress>
+          <button type="button" id="btn-cancelar">Cancelar</button>
+          <small id="export-estado" class="ctl-ajuda"></small>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h3>Compartilhar</h3>
+        <button type="button" id="btn-link">Copiar link</button>
+        <small class="ctl-ajuda">O link leva efeito, semente, parâmetros, duração, resolução e tema. Imagens enviadas não vão no link.</small>
+        <!-- <small id="aviso-local" class="ctl-ajuda alerta" hidden>Página aberta como arquivo (file://): o link só funciona neste computador.</small> -->
+      </section>
+    </aside>
+  </main>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <!-- Núcleo -->
+  <script src="nucleo/registro.js"></script>
+  <script src="nucleo/aleatorio.js"></script>
+  <script src="nucleo/desenho.js"></script>
+  <script src="nucleo/temas.js"></script>
+  <script src="nucleo/controles.js"></script>
+  <script src="nucleo/animacao.js"></script>
+  <script src="nucleo/exportacao.js"></script>
+  <script src="nucleo/compartilhar.js"></script>
+
+  <!-- Efeitos: um arquivo por efeito. Para criar um novo, adicione uma linha aqui. -->
+  <script src="efeitos/mapa-regiao.js"></script>
+  <script src="efeitos/linha-do-tempo.js"></script>
+  <script src="efeitos/ficha-tarja.js"></script>
+  <script src="efeitos/radar.js"></script>
+  <script src="efeitos/regra.js"></script>
+  <script src="efeitos/medidor.js"></script>
+  <script src="efeitos/contagio.js"></script>
+  <script src="efeitos/contador.js"></script>
+  <script src="efeitos/quadro.js"></script>
+  <script src="efeitos/arvore.js"></script>
+  <script src="efeitos/rotulo.js"></script>
+  <script src="efeitos/tempo.js"></script>
+  <script src="efeitos/escala.js"></script>
+  <script src="efeitos/terminal.js"></script>
+  <script src="efeitos/checklist.js"></script>
+  <script src="efeitos/rota.js"></script>
+  <script src="efeitos/lado-a-lado.js"></script>
+
+  <!-- Aplicação (sempre por último) -->
+  <script src="nucleo/app.js"></script>
+</body>
+</html>
