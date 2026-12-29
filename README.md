@@ -6,8 +6,6 @@ imagem, vídeo ou sequência de PNGs.
 
 HTML, CSS e JavaScript puros, sem servidor, sem etapa de build e sem dependências externas.
 
-**Para escolher um efeito para um vídeo** (o que faz, quando usar em cada canal, como entra na montagem e os ids dos parâmetros), veja o [`EFEITOS.md`](EFEITOS.md).
-
 ---
 
 ## Como usar

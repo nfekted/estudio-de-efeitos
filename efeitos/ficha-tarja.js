@@ -39,6 +39,9 @@
       { id: 'textoFalso', tipo: 'booleano', rotulo: 'Bloco de relatório (texto ilegível)', padrao: true },
       { id: 'tarjarTexto', tipo: 'booleano', rotulo: 'Tarjar trechos do relatório', padrao: true, visivelSe: p => p.textoFalso },
 
+      { id: 'relatorio', tipo: 'textoLongo', rotulo: 'Texto do relatório (vazio = ilegível)', padrao: '', linhas: 8,
+        visivelSe: p => p.textoFalso },
+
       { secao: 'Papel' },
       { id: 'papel', tipo: 'opcoes', rotulo: 'Estilo do papel', padrao: 'envelhecido',
         opcoes: { limpo: 'Limpo', envelhecido: 'Envelhecido', fotocopia: 'Fotocópia', amassado: 'Amassado' } },
@@ -117,11 +120,18 @@
         med.font = fRel;
         const espaco = med.measureText(' ').width;
         let chave = 100;
-        while (y < ph - 10 * u) {
+        const reais = (p.relatorio || '').split(/\s+/).filter(Boolean);
+        while (y < ph - 10 * u && (!p.relatorio || reais.length)) {
           let x = 8 * u;
           const fimLinha = 92 * u - (rr.chance(0.15) ? rr.entre(10, 40) * u : 0);
           const palavras = [];
-          while (true) {
+          while (p.relatorio) {                  // texto de verdade: quebra em linhas
+            const w = reais.length ? med.measureText(reais[0]).width : 0;
+            if (!reais.length || (palavras.length && x + w > 92 * u)) break;
+            palavras.push({ pal: reais.shift(), x, w });
+            x += w + espaco;
+          }
+          while (!p.relatorio) {
             let pal = '';
             const nSil = rr.inteiro(1, 4);
             for (let k = 0; k < nSil; k++) pal += rr.escolher(SILABAS);
