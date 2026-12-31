@@ -18,6 +18,7 @@
         id: 'itens', tipo: 'lista', rotulo: 'Itens (marcados nesta ordem)', max: 10,
         itens: [
           { id: 'texto', tipo: 'texto', rotulo: 'Texto', padrao: 'Novo item' },
+          { id: 'em', tipo: 'numero', rotulo: 'Aparece em (0 = automático)', padrao: 0, min: 0, max: 60, passo: 0.1, unidade: 's' },
           { id: 'estado', tipo: 'opcoes', rotulo: 'Marca', padrao: 'ok',
             opcoes: { ok: 'Feito', falha: 'Falhou (X vermelho)', pendente: 'Fica em branco' } },
         ],
@@ -142,10 +143,11 @@
       const t0 = p.inicio;
       const fimMarcas = tela.duracao * 0.9 - (carimbo ? 1.3 : 0.3);
       const slot = n ? Math.max(0.4, (fimMarcas - t0) / n) : 0;
-      const tItem = i => t0 + i * slot;
+      const hora = i => Number((p.itens[i] || {}).em) || 0;   // item preso à fala
+      const tItem = i => hora(i) || t0 + i * slot;
       const umAUm = p.aparecer === 'umAUm';
-      const tMarca = i => tItem(i) + (umAUm ? slot * 0.45 : slot * 0.2);
-      const durMarca = Math.min(0.45, slot * 0.4);
+      const tMarca = i => tItem(i) + (hora(i) ? 0.2 : umAUm ? slot * 0.45 : slot * 0.2);
+      const durMarca = hora(0) ? 0.22 : Math.min(0.45, slot * 0.4);
       const tCarimbo = n ? tMarca(n - 1) + durMarca + 0.5 : t0;
 
       // ---- Fundo e câmera ----

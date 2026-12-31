@@ -26,7 +26,10 @@
 
       { secao: 'Destaque' },
       { id: 'tipo', tipo: 'opcoes', rotulo: 'Tipo', padrao: 'sublinhado',
-        opcoes: { sublinhado: 'Sublinhado à mão', circulo: 'Círculo à mão', marcatexto: 'Marca-texto', carimbo: 'Carimbo em volta' } },
+        opcoes: { sublinhado: 'Sublinhado à mão', circulo: 'Círculo à mão', marcatexto: 'Marca-texto', carimbo: 'Carimbo em volta', riscado: 'Riscado (por cima da palavra)' } },
+      { id: 'correcao', tipo: 'texto', rotulo: 'Correção escrita acima (riscado)', padrao: '', visivelSe: p => p.tipo === 'riscado' },
+      { id: 'tracoEm', tipo: 'numero', rotulo: 'Traço em (0 = logo após digitar)', padrao: 0, min: 0, max: 30, passo: 0.1, unidade: 's' },
+      { id: 'correcaoEm', tipo: 'numero', rotulo: 'Correção em (0 = após o traço)', padrao: 0, min: 0, max: 30, passo: 0.1, unidade: 's' },
       { id: 'corDestaque', tipo: 'cor', rotulo: 'Cor do destaque', padrao: 'tema:alerta' },
       { id: 'colorir', tipo: 'booleano', rotulo: 'Palavra-chave muda de cor', padrao: true, visivelSe: p => p.tipo !== 'marcatexto' },
       { id: 'atraso', tipo: 'numero', rotulo: 'Espera depois de digitar', padrao: 0.4, min: 0, max: 5, passo: 0.1, unidade: 's' },
@@ -97,7 +100,7 @@
         if (linhas.length * tam * 1.35 <= alturaMax && maiorPalavra <= larguraMax) break;
         tam *= 0.92;
       }
-      const lh = tam * 1.35;
+      const lh = tam * (p.tipo === 'riscado' && p.correcao ? 2.1 : 1.35);   // abre espaço para a correção
 
       // Posição e instante de cada letra.
       const r = rnd.filho('ritmo');
@@ -155,7 +158,7 @@
           ret.x0 = Math.min(ret.x0, it.x); ret.x1 = Math.max(ret.x1, it.x + it.largura);
         });
         rets.forEach(rr => { rr.semente = Math.floor(rnd.filho('traco' + g + ':' + rr.base)() * 1e6); });
-        grupos.push({ rets, inicio: fimDigitacao + p.atraso + g * (p.duracaoDestaque + 0.25) });
+        grupos.push({ rets, inicio: p.tracoEm > 0 ? p.tracoEm : fimDigitacao + p.atraso + g * (p.duracaoDestaque + 0.25) });
       }
 
       // Carimbos pré-desenhados com falhas de tinta.
@@ -258,6 +261,24 @@
       }
       ctx.globalAlpha = 1;
 
+      // ---- Correção escrita por cima da palavra riscada ----
+      if (p.tipo === 'riscado' && p.correcao && grupos.length && grupos[0].rets.length) {
+        const em = p.correcaoEm > 0 ? p.correcaoEm : grupos[0].inicio + p.duracaoDestaque;
+        const n = Math.floor(Math.max(0, t - em) * 16);
+        if (t >= em && n > 0) {
+          const rr = grupos[0].rets[0];
+          ctx.save();
+          ctx.font = D.fonte(tam * 0.85, familia, peso);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = p.corDestaque;
+          ctx.translate((rr.x0 + rr.x1) / 2, rr.base - tam * 1.05);
+          ctx.rotate(-0.05);
+          ctx.fillText(p.correcao.slice(0, n), 0, 0);
+          ctx.restore();
+        }
+      }
+
       // ---- Cursor ----
       if (p.cursor !== 'nenhum' && t >= p.inicio * 0.5) {
         const digitando = ultima && t - ultima.t < 0.5 && t < cena.fimDigitacao;
@@ -322,6 +343,17 @@
               D.tracoParcial(ctx, pontos2, D.suave.saida((f - 0.55) / 0.45));
               ctx.lineWidth = esp;
             }
+          } else if (p.tipo === 'riscado') {
+            const x0 = rr.x0 - tam * 0.15, x1 = rr.x1 + tam * 0.15;
+            [[0.34, 0.05, 1], [0.24, -0.08, 0.7]].forEach(([alt, inc, grosso], n) => {
+              const pontos = [];
+              for (let i = 0; i <= 24; i++) {
+                const u = i / 24;
+                pontos.push([D.lerp(x0, x1, u), rr.base - tam * alt + (D.ruido2(u * 3, n * 5, sem) - 0.5) * tam * 0.1 + (u - 0.5) * tam * inc]);
+              }
+              ctx.lineWidth = esp * 1.4 * grosso;
+              D.tracoParcial(ctx, pontos, D.suave.saida(D.limitar((f - n * 0.35) / 0.65, 0, 1)));
+            });
           } else {
             // Círculo à mão: pouco mais de uma volta, com raio irregular.
             const cx = (rr.x0 + rr.x1) / 2, cy = rr.base - tam * 0.32;

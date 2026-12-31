@@ -17,7 +17,7 @@
       {
         id: 'texto', tipo: 'textoLongo', rotulo: 'Linhas', linhas: 9,
         padrao: '> abrir registro 0347\nVERIFICANDO CREDENCIAIS...\n% DESCRIPTOGRAFANDO\nACESSO CONCEDIDO.\n\n# REGISTRO 0347 · NÍVEL 4\n# 03:14 CONTATO PERDIDO COM A EQUIPE B\n! ALERTA: ANOMALIA ATIVA NO SETOR 7',
-        ajuda: 'Começo da linha: "> " comando digitado devagar · "# " aparece de uma vez · "% " barra de progresso · "! " alerta piscando em vermelho · sem marca: resposta digitada rápido · linha vazia: pausa.',
+        ajuda: 'Começo da linha: "> " comando digitado devagar · "# " aparece de uma vez · "% " barra de progresso · "! " alerta piscando em vermelho · sem marca: resposta digitada rápido · linha vazia: pausa. "@1.4 " antes da linha: começa nesse segundo (o efeito.py aceita @palavra da fala).',
       },
 
       { secao: 'Digitação' },
@@ -54,7 +54,9 @@
       // ---- Itens: tipo, texto, linhas quebradas e duração ----
       const itens = [];
       String(p.texto || '').split('\n').forEach(bruta => {
-        const l = bruta.replace(/\s+$/, '');
+        let l = bruta.replace(/\s+$/, '');
+        const hora = /^@([\d.]+)\s+/.exec(l);              // "@1.4 " no comeco: a linha comeca nesse segundo
+        if (hora) l = l.slice(hora[0].length);
         let tipo = 'saida', txt = l;
         if (!l.trim()) tipo = 'pausa';
         else if (l[0] === '>') { tipo = 'comando'; txt = (p.prompt ? p.prompt + ' ' : '') + l.slice(1).trim(); }
@@ -70,16 +72,16 @@
         else if (tipo === 'saida') dur = letras / p.velocidade + 0.15;
         else if (tipo === 'barra') dur = p.tempoBarra + 0.25;
         else dur = 0.3;
-        itens.push({ tipo, txt, partes, fixo, dur, letras });
+        itens.push({ tipo, txt, partes, fixo, dur, letras, hora: hora ? Number(hora[1]) : null });
       });
 
       // Pausa antes de cada comando (alguém pensando) e encaixe na duração.
       itens.forEach((it, i) => { if (it.tipo === 'comando' && i > 0) it.dur += 0.35; });
       const total = itens.reduce((s, it) => s + it.dur, 0);
       const disponivel = Math.max(0.5, tela.duracao * 0.9 - p.inicio);
-      const fator = p.ajustar && total > disponivel ? disponivel / total : 1;
+      const fator = p.ajustar && !itens.some(it => it.hora !== null) && total > disponivel ? disponivel / total : 1;
       let t = p.inicio;
-      itens.forEach(it => { it.dur *= fator; it.t0 = t; t += it.dur; });
+      itens.forEach(it => { it.dur *= fator; if (it.hora !== null) t = it.hora; it.t0 = t; t += it.dur; });
 
       const topo = h * (p.cabecalho ? 0.13 : 0.08);
       const base = h * 0.9;
